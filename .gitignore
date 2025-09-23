@@ -1,1 +1,5 @@
 enc_env
+notebooks/data/
+        scripts/__pycache__/
+
+scripts/__pycache__/
