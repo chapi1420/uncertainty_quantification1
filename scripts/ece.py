@@ -32,7 +32,7 @@ def ece_score(confidences, accuracies, num_bins=15):
 
 
 
-def get_all_predictions(model, loader, device, method='standard', n_samples=50, ensemble_models=None):
+def get_all_predictions(model, loader, device, method='standard', n_samples=50, ensemble_models=[None]):
     all_confidences, all_accuracies = [], []
     with torch.no_grad():
         for data, target in loader:
