@@ -23,3 +23,74 @@ def plot_prediction_distribution(model_name, mean_preds, variance_preds, true_la
     plt.tight_layout()
     plt.show()
 
+# Function to plot a reliability diagram
+def plot_reliability_diagram(confidences, accuracies, num_bins=15, model_name="Model"):
+    fig = plt.figure(figsize=(8, 8))
+    ax = fig.add_subplot(1, 1, 1)
+    
+    # Calculate bins for the diagram
+    bin_boundaries = np.linspace(0, 1, num_bins + 1)
+    bin_lowers = bin_boundaries[:-1]
+    bin_uppers = bin_boundaries[1:]
+    
+    accuracies_in_bin = []
+    confidences_in_bin = []
+    
+    for bin_lower, bin_upper in zip(bin_lowers, bin_uppers):
+        in_bin = (confidences.cpu().numpy() > bin_lower) & (confidences.cpu().numpy() <= bin_upper)
+        if np.sum(in_bin) > 0:
+            accuracy = np.mean(accuracies.cpu().numpy()[in_bin])
+            confidence = np.mean(confidences.cpu().numpy()[in_bin])
+            accuracies_in_bin.append(accuracy)
+            confidences_in_bin.append(confidence)
+        else:
+            accuracies_in_bin.append(0)
+            confidences_in_bin.append(0)
+
+    # Plot the diagram
+    ax.plot([0, 1], [0, 1], linestyle='--', color='gray', label="Perfectly Calibrated")
+    ax.bar(confidences_in_bin, accuracies_in_bin, width=(1/num_bins), edgecolor='black', alpha=0.7, label=model_name)
+    ax.set_xlabel('Average Confidence in Bin')
+    ax.set_ylabel('Accuracy in Bin')
+    ax.set_title(f'Reliability Diagram for {model_name}')
+    ax.legend()
+    ax.set_aspect('equal', adjustable='box')
+    plt.show()
+
+# Function to plot multiple reliability diagrams on a single chart
+def plot_all_reliability_diagrams(confidences_dict, accuracies_dict, num_bins=15):
+    fig = plt.figure(figsize=(10, 10))
+    ax = fig.add_subplot(1, 1, 1)
+    
+    # Plot the perfectly calibrated line
+    ax.plot([0, 1], [0, 1], linestyle='--', color='gray', label="Perfectly Calibrated")
+    
+    # Define colors for each model
+    colors = ['blue', 'green', 'orange', 'red']
+    
+    for (model_name, confidences), color in zip(confidences_dict.items(), colors):
+        accuracies = accuracies_dict[model_name]
+        bin_boundaries = np.linspace(0, 1, num_bins + 1)
+        bin_lowers = bin_boundaries[:-1]
+        
+        accuracies_in_bin = []
+        confidences_in_bin = []
+        for bin_lower, bin_upper in zip(bin_lowers, bin_boundaries[1:]):
+            in_bin = (confidences.cpu().numpy() > bin_lower) & (confidences.cpu().numpy() <= bin_upper)
+            if np.sum(in_bin) > 0:
+                accuracies_in_bin.append(np.mean(accuracies.cpu().numpy()[in_bin]))
+                confidences_in_bin.append(np.mean(confidences.cpu().numpy()[in_bin]))
+            else:
+                accuracies_in_bin.append(0)
+                confidences_in_bin.append(0)
+
+        # Plot the model's calibration curve
+        ax.plot(confidences_in_bin, accuracies_in_bin, marker='o', linestyle='-', color=color, label=model_name)
+
+    ax.set_xlabel('Average Confidence in Bin')
+    ax.set_ylabel('Accuracy in Bin')
+    ax.set_title('Comparison of Model Calibration')
+    ax.legend()
+    ax.set_aspect('equal', adjustable='box')
+    plt.grid(True)
+    plt.show()
