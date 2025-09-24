@@ -26,7 +26,7 @@ def ensemble_predict(ensemble_models, data):
     predictions = []
     with torch.no_grad():
         for model in ensemble_models:
-            model.eval()
+            model.model.eval()
             output = model(data)
             predictions.append(F.softmax(output, dim=1))
     predictions = torch.stack(predictions)
