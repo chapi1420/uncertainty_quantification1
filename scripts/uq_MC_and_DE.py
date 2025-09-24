@@ -26,10 +26,16 @@ def ensemble_predict(ensemble_models, data):
     predictions = []
     with torch.no_grad():
         for model in ensemble_models:
-            model.model.eval()
+            # The model is the CNN object itself, not model.model
+            model.eval()  
             output = model(data)
             predictions.append(F.softmax(output, dim=1))
+            
+    # Stack all predictions and take the mean
     predictions = torch.stack(predictions)
-    mean_predictions = torch.mean(predictions, dim=0)
-    variance_predictions = torch.var(predictions, dim=0)
-    return mean_predictions, variance_predictions
+    mean_output = torch.mean(predictions, dim=0)
+    
+    # Calculate variance for uncertainty
+    variance = torch.var(predictions, dim=0)
+
+    return mean_output, variance
