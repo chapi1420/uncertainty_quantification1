@@ -1,21 +1,31 @@
 # Prediction and Analysis Functions 
-
+import numpy as np
 import torch
 import torch.nn.functional as F
 from scripts.uq_MC_and_DE import mc_dropout_predict, ensemble_predict
 
 # Function for BNN prediction and uncertainty
-def bnn_predict(model, data, n_samples=50):
+def bnn_predict(model, test_loader, device=torch.device("cpu"), num_samples=50):
     model.eval()
-    predictions = []
+    all_preds = []
     with torch.no_grad():
-        for _ in range(n_samples):
-            output = model(data)
-            predictions.append(F.softmax(output, dim=1))
-    predictions = torch.stack(predictions)
-    mean_predictions = torch.mean(predictions, dim=0)
-    variance_predictions = torch.var(predictions, dim=0)
-    return mean_predictions, variance_predictions
+        for _ in range(num_samples):
+            preds = []
+            for images, labels in test_loader:
+                images = images.to(device) # <--- The data is sent to the device here
+                outputs = model(images)
+                preds.append(F.softmax(outputs, dim=1).cpu().numpy())
+            all_preds.append(np.concatenate(preds, axis=0))
+    
+    all_preds = np.array(all_preds)
+    mean_preds = np.mean(all_preds, axis=0)
+    conf = np.max(mean_preds, axis=1)
+    
+    test_labels = np.concatenate([labels.numpy() for _, labels in test_loader])
+    acc = np.mean(np.argmax(mean_preds, axis=1) == test_labels)
+
+    return conf, acc
+
 
 # Expected Calibration Error (ECE) metric
 def ece_score(confidences, accuracies, num_bins=15):
