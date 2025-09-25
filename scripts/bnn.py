@@ -12,11 +12,11 @@ class BayesianLinear(nn.Module):
         self.in_features = in_features
         self.out_features = out_features
 
-        # Define weight and bias as distributions
-        self.w_mu = nn.Parameter(torch.Tensor(out_features, in_features).normal_(0, 0.1))
-        self.w_log_sigma = nn.Parameter(torch.Tensor(out_features, in_features).normal_(0, 0.1))
-        self.b_mu = nn.Parameter(torch.Tensor(out_features).normal_(0, 0.1))
-        self.b_log_sigma = nn.Parameter(torch.Tensor(out_features).normal_(0, 0.1))
+        # Define weight and bias as distributions (smaller init variance)
+        self.w_mu = nn.Parameter(torch.Tensor(out_features, in_features).normal_(0, 0.05))
+        self.w_log_sigma = nn.Parameter(torch.full((out_features, in_features), -3.0))  
+        self.b_mu = nn.Parameter(torch.Tensor(out_features).normal_(0, 0.05))
+        self.b_log_sigma = nn.Parameter(torch.full((out_features,), -3.0))
 
         # Define the prior distribution for weights and biases
         self.w_prior = Normal(0, 1)
@@ -33,8 +33,10 @@ class BayesianLinear(nn.Module):
         bias = self.b_mu + b_sigma * torch.randn_like(self.b_mu)
 
         # Calculate KL divergence
-        kl_w = torch.sum(torch.log(self.w_prior.stddev / w_sigma) - 0.5 + (w_sigma**2 + self.w_mu**2) / (2 * self.w_prior.stddev**2))
-        kl_b = torch.sum(torch.log(self.b_prior.stddev / b_sigma) - 0.5 + (b_sigma**2 + self.b_mu**2) / (2 * self.b_prior.stddev**2))
+        kl_w = torch.sum(torch.log(self.w_prior.stddev / w_sigma) - 0.5 +
+                         (w_sigma**2 + self.w_mu**2) / (2 * self.w_prior.stddev**2))
+        kl_b = torch.sum(torch.log(self.b_prior.stddev / b_sigma) - 0.5 +
+                         (b_sigma**2 + self.b_mu**2) / (2 * self.b_prior.stddev**2))
         self.kl_divergence = kl_w + kl_b
 
         return F.linear(input, weight, bias)
@@ -43,9 +45,10 @@ class BayesianLinear(nn.Module):
 class BNN(nn.Module):
     def __init__(self):
         super(BNN, self).__init__()
-        self.fc1 = BayesianLinear(28*28, 128)
-        self.fc2 = BayesianLinear(128, 64)
-        self.fc3 = BayesianLinear(64, 10)
+        # Larger hidden layers
+        self.fc1 = BayesianLinear(28*28, 512)
+        self.fc2 = BayesianLinear(512, 256)
+        self.fc3 = BayesianLinear(256, 10)
 
     def forward(self, x):
         x = x.view(-1, 28*28)
@@ -58,9 +61,9 @@ class BNN(nn.Module):
         return self.fc1.kl_divergence + self.fc2.kl_divergence + self.fc3.kl_divergence
 
 # BNN Training
-def train_bnn(model, train_loader, optimizer, device, num_epochs):
+def train_bnn(model, train_loader, optimizer, device, num_epochs=30):
     num_batches = len(train_loader)
-    kl_weight = 1.0 / num_batches
+    kl_weight = 0.1 / num_batches  
     print("Starting BNN training...")
     for epoch in range(num_epochs):
         model.train()
@@ -95,3 +98,5 @@ def bnn_predict(model, test_loader, device, num_samples=50):
     acc = np.mean(np.argmax(mean_preds, axis=1) == test_labels)
 
     return conf, acc
+
+
