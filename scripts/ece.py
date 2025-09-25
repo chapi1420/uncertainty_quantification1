@@ -12,7 +12,7 @@ def bnn_predict(model, test_loader, device=torch.device("cpu"), num_samples=50):
         for _ in range(num_samples):
             preds = []
             for images, labels in test_loader:
-                images = images.to(device) # <--- The data is sent to the device here
+                images = images.to(device) 
                 outputs = model(images)
                 preds.append(F.softmax(outputs, dim=1).cpu().numpy())
             all_preds.append(np.concatenate(preds, axis=0))
