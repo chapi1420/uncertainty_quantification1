@@ -6,7 +6,6 @@ from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 import torch.nn.functional as F
 import numpy as np
-import matplotlib.pyplot as plt
 # Function to get predictions with Monte Carlo Dropout
 def mc_dropout_predict(model, data, n_samples=128):
     model.train() 
