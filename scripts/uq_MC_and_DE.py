@@ -8,8 +8,8 @@ import torch.nn.functional as F
 import numpy as np
 import matplotlib.pyplot as plt
 # Function to get predictions with Monte Carlo Dropout
-def mc_dropout_predict(model, data, n_samples=50):
-    model.train() # Enable dropout during inference
+def mc_dropout_predict(model, data, n_samples=128):
+    model.train() 
     predictions = []
     with torch.no_grad():
         for _ in range(n_samples):
@@ -26,8 +26,7 @@ def ensemble_predict(ensemble_models, data):
     predictions = []
     with torch.no_grad():
         for model in ensemble_models:
-            # The model is the CNN object itself, not model.model
-            model.eval()  
+            model.eval()
             output = model(data)
             predictions.append(F.softmax(output, dim=1))
             
